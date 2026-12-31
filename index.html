@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Complaint routing lab</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f4;color:#163533;font:16px/1.55 system-ui;margin:0}
+main{max-width:800px;margin:6vh auto;padding:20px}
+small{font-weight:700;letter-spacing:.13em;color:#076956}
+h1{font-size:clamp(30px,6vw,48px);letter-spacing:-.05em;margin:8px 0}
+form,section{background:white;border:1px solid #d1ded9;border-radius:18px;padding:26px;margin:18px 0}
+textarea{display:block;font:inherit;width:100%;padding:15px;border:1px solid #a1bcb5;border-radius:10px;margin:10px 0;resize:vertical}
+button{font:inherit;cursor:pointer;border:0;border-radius:9px;background:#07584d;color:white;padding:11px 20px}
+button:disabled{opacity:.5}button[type=button]{color:#07584d;background:#e7f3ef;margin:4px;padding:7px 12px}
+p{color:#48645d}h2{margin:6px 0}section{border-left:6px solid #098975}
+</style>
+<main><small>LOCAL DEMO &nbsp; / &nbsp; BANKING</small>
+<h1>Complaint routing lab</h1>
+<p>Try a fictional complaint to see which department receives it. Leave out names, account numbers and other personal details.</p>
+<form><label for="complaint"><b>Customer complaint</b></label>
+<textarea id="complaint" rows="5" maxlength="10000" required>I paid my credit card bill in full, but my next statement still shows a late payment fee.</textarea>
+<div id="samples"></div><p><label><input id="review" type="checkbox"> Product unclear or outside the eight supported categories</label></p><button id="run">Route complaint →</button></form>
+<section aria-live="polite"><small>ROUTING DECISION</small><h2 id="decision">Awaiting complaint</h2><div id="details"></div></section>
+<p>XGBoost runs first. Uncertain cases go to BERT, then to a local prompt. If the prompt cannot confirm either classifier’s choice, a person needs to review the case.</p></main>
+<script>
+const el=id=>document.getElementById(id);
+for(const [name,value] of Object.entries({'Card fee':el('complaint').value,'Home loan':'My mortgage servicer paid my property taxes twice from escrow and increased my monthly payment.','Ambiguous':'I have been trying to resolve this issue for months. Please call me.'})){
+const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>{el('complaint').value=value;el('review').checked=false};el('samples').append(b)}
+document.querySelector('form').onsubmit=async e=>{
+e.preventDefault();el('run').disabled=true;el('decision').textContent='Classifying…';el('details').textContent='';
+try{const r=await fetch('/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:el('complaint').value,review:el('review').checked})});
+if(!r.ok)throw Error();const d=await r.json();el('decision').textContent=d.department||'Human review needed';
+el('details').textContent=[d.stage,d.reason,d.ms+' ms'].filter(Boolean).join(' · ')}
+catch{el('decision').textContent='Unable to classify. Check the local server.'}finally{el('run').disabled=false}};
+</script></html>

@@ -4,3 +4,4 @@ __pycache__/
 *.gguf
 *.part
 .env
+models/encoder/model.safetensors
