@@ -1,7 +1,4 @@
 """Run a constrained local prompt. No complaint is sent over the network."""
-from time import perf_counter
-from pathlib import Path
-import csv
 import os
 
 LABELS=['Checking or savings account','Credit card','Credit reporting',
@@ -35,24 +32,3 @@ class Prompt:
         out=self.model(tokens,max_tokens=1,temperature=0,grammar=self.grammar)
         value=out['choices'][0]['text'].strip()
         return int(value) if value in list('01234567') else -1
-
-if __name__=='__main__':
-    llm=Prompt()
-    dest=Path('private/prompt.csv')
-    done=set()
-    if dest.exists():
-        done={r['id'] for r in csv.DictReader(dest.open())}
-    with dest.open('a',newline='') as f, open('private/test.csv',encoding='utf8') as src:
-        writer=csv.writer(f)
-        if not dest.stat().st_size:
-            writer.writerow(['id','p','ms'])
-        for i,row in enumerate(csv.DictReader(src)):
-            if row['id'] in done:
-                continue
-            start=perf_counter()
-            p=llm.predict(row['text'])
-            elapsed=(perf_counter()-start)*1000
-            writer.writerow([row['id'],p,elapsed])
-            f.flush()
-            if i%10==0:
-                print(i,round(elapsed))
