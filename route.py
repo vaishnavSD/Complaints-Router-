@@ -38,6 +38,11 @@ class Router:
         inputs=self.tok(text,max_length=128,truncation=True,return_tensors='pt')
         return self.net(**inputs).logits.softmax(1)[0].numpy()
 
+    def ensure_prompt(self):
+        if self.llm is None:
+            self.llm=Prompt()
+        return self.llm
+
     def route(self,text,limits):
         if not text.strip():
             return {'department':None,'stage':'Review','reason':'Empty input'}
@@ -48,9 +53,7 @@ class Router:
             b=self.small(text)
             if max(b)<limits[1]:
                 try:
-                    if self.llm is None:
-                        self.llm=Prompt()
-                    c=self.llm.predict(text)
+                    c=self.ensure_prompt().predict(text)
                 except (ImportError,RuntimeError,OSError,ValueError) as exc:
                     reason='LLM unavailable: '+type(exc).__name__
         y,stage=decide(a,b,c,limits)

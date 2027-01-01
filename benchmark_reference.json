@@ -1,0 +1,63 @@
+{
+  "kind": "historical",
+  "n": 450,
+  "mode": "saved prediction and timing audit",
+  "source": "https://github.com/vaishnavSD/Complaints-Router-/blob/a0724455f158e20006055e59a997b5b549110f82/RESULTS.md",
+  "usd_per_hour": 1,
+  "timing_note": "Reported standalone timings are measured. Historical hybrid latency is a replay of measured stage times, not a direct cascade call; some CPU runs overlapped other processing.",
+  "cost_note": "Illustrative USD 1/hour compute scenario; excludes training, startup, human review and infrastructure overhead.",
+  "results": [
+    {
+      "model": "XGBoost",
+      "n": 450,
+      "correct": 345,
+      "accuracy": 0.7666666666666667,
+      "macro_f1": 0.7192979212978452,
+      "coverage": 1,
+      "accepted_accuracy": 0.7666666666666667,
+      "reviews": 0,
+      "mean_ms": 0.8420077999994646,
+      "p95_ms": 1.2175290999834938,
+      "estimated_usd_each": 2.3389105555540684e-07
+    },
+    {
+      "model": "BERT",
+      "n": 450,
+      "correct": 327,
+      "accuracy": 0.7266666666666667,
+      "macro_f1": 0.713034670071129,
+      "coverage": 1,
+      "accepted_accuracy": 0.7266666666666667,
+      "reviews": 0,
+      "mean_ms": 3.6256941688869424,
+      "p95_ms": 5.7074715499481945,
+      "estimated_usd_each": 1.0071372691352617e-06
+    },
+    {
+      "model": "Qwen",
+      "n": 450,
+      "correct": 72,
+      "accuracy": 0.16,
+      "macro_f1": 0.16292838964144915,
+      "coverage": 1,
+      "accepted_accuracy": 0.16,
+      "reviews": 0,
+      "mean_ms": 1219.0197274711104,
+      "p95_ms": 1567.6413415500394,
+      "estimated_usd_each": 0.0003386165909641973
+    },
+    {
+      "model": "Hybrid",
+      "n": 450,
+      "correct": 316,
+      "accuracy": 0.7022222222222222,
+      "macro_f1": 0.7325723389220486,
+      "coverage": 0.8755555555555555,
+      "accepted_accuracy": 0.8020304568527918,
+      "reviews": 56,
+      "mean_ms": 202.25273411999703,
+      "p95_ms": 1287.7966370500187,
+      "estimated_usd_each": 5.6181315033332506e-05
+    }
+  ]
+}

@@ -1,33 +1,149 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Complaint routing lab</title>
 <style>
-*{box-sizing:border-box}body{background:#f1f5f4;color:#163533;font:16px/1.55 system-ui;margin:0}
-main{max-width:800px;margin:6vh auto;padding:20px}
-small{font-weight:700;letter-spacing:.13em;color:#076956}
-h1{font-size:clamp(30px,6vw,48px);letter-spacing:-.05em;margin:8px 0}
-form,section{background:white;border:1px solid #d1ded9;border-radius:18px;padding:26px;margin:18px 0}
-textarea{display:block;font:inherit;width:100%;padding:15px;border:1px solid #a1bcb5;border-radius:10px;margin:10px 0;resize:vertical}
-button{font:inherit;cursor:pointer;border:0;border-radius:9px;background:#07584d;color:white;padding:11px 20px}
-button:disabled{opacity:.5}button[type=button]{color:#07584d;background:#e7f3ef;margin:4px;padding:7px 12px}
-p{color:#48645d}h2{margin:6px 0}section{border-left:6px solid #098975}
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#163533;--muted:#526b65;--accent:#07584d;--border:#d1ded9;--surface:#fff}
+body{background:#f1f5f4;color:var(--ink);font:16px/1.5 system-ui;margin:0}
+main{max-width:1100px;margin:40px auto;padding:20px}
+h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.045em;margin:4px 0 14px}
+h2{font-size:21px;margin:0 0 8px}
+h3{font-size:15px;margin:0 0 9px}
+p{color:var(--muted);margin:8px 0 16px}
+form,section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;margin:16px 0}
+textarea,select{display:block;font:inherit;width:100%;padding:12px;border:1px solid #a1bcb5;border-radius:8px;margin:9px 0;resize:vertical;background:white;color:var(--ink)}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;background:var(--accent);color:white;padding:11px 18px;font-weight:600}
+button:disabled{opacity:.5;cursor:wait}
+button.secondary{color:var(--accent);background:#e7f3ef}
+.samples,.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.samples button{font-size:14px;padding:7px 12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.model-card{border:1px solid var(--border);padding:16px;border-radius:10px;min-height:160px;overflow-wrap:anywhere}
+.model-card.hybrid{border-top:4px solid #098975;padding-top:13px;background:#fafdfb}
+.result{font-weight:700;font-size:17px;line-height:1.3;margin:6px 0;min-height:44px}
+.metric{font-size:25px;font-weight:650;letter-spacing:-.035em;line-height:1.3;font-variant-numeric:tabular-nums}
+.meta{font-size:13px;color:var(--muted);margin-top:5px}
+.good{color:#187249}.bad{color:#a64127}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:770px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:12px 9px;border-bottom:1px solid #e1e9e5;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-size:12px;vertical-align:bottom}
+td:first-child{font-weight:600}
+.note{font-size:13px;color:var(--muted)}
+code{background:#eef3f0;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+#route-output{border-left:4px solid #098975}
+[hidden]{display:none!important}
+@media(max-width:750px){main{margin:12px auto;padding:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}form,section{padding:17px}}
+@media(max-width:380px){.grid{grid-template-columns:1fr}}
 </style>
-<main><small>LOCAL DEMO &nbsp; / &nbsp; BANKING</small>
+</head>
+<body><main>
 <h1>Complaint routing lab</h1>
-<p>Try a fictional complaint to see which department receives it. Leave out names, account numbers and other personal details.</p>
-<form><label for="complaint"><b>Customer complaint</b></label>
-<textarea id="complaint" rows="5" maxlength="10000" required>I paid my credit card bill in full, but my next statement still shows a late payment fee.</textarea>
-<div id="samples"></div><p><label><input id="review" type="checkbox"> Product unclear or outside the eight supported categories</label></p><button id="run">Route complaint →</button></form>
-<section aria-live="polite"><small>ROUTING DECISION</small><h2 id="decision">Awaiting complaint</h2><div id="details"></div></section>
-<p>XGBoost runs first. Uncertain cases go to BERT, then to a local prompt. If the prompt cannot confirm either classifier’s choice, a person needs to review the case.</p></main>
+<p>Compare three standalone models and the hybrid cascade on the same fictional complaint. Leave out names, account numbers and other personal details.</p>
+<form>
+<label for="complaint"><b>Customer complaint</b></label>
+<textarea id="complaint" rows="4" maxlength="10000" required>I paid my credit card bill in full, but my next statement still shows a late payment fee.</textarea>
+<div class="samples" id="samples"></div>
+<label for="expected"><b>Known department (optional)</b></label>
+<select id="expected"><option value="">Unknown — prediction only</option></select>
+<p class="note">Choose the known correct label to check each individual prediction. Accuracy is measured on many labeled complaints, not one example.</p>
+<p><label><input id="review" type="checkbox"> Operator requests review (hybrid route only)</label></p>
+<div class="actions"><button id="compare" type="submit">Compare all four models</button><button id="route" type="button" class="secondary">Route with hybrid only</button></div>
+<p id="status" class="note" role="status"></p>
+</form>
+<section id="route-output" hidden aria-live="polite"><h2>Hybrid routing decision</h2><div id="decision" class="result"></div><div id="details" class="meta"></div></section>
+<section aria-live="polite">
+<h2>Single-complaint comparison</h2>
+<p class="note">Elapsed inference time for this complaint. Qwen initialization is excluded. Hybrid runs separately and stops after the first accepted stage; model caching and machine load affect timings.</p>
+<div id="cards" class="grid"></div>
+</section>
+<section>
+<h2 id="bench-title">Held-out benchmark</h2>
+<p id="bench-note" class="note"></p>
+<div class="table-wrap"><table>
+<thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>Mean time<br>(ms)</th><th>p95<br>(ms)</th><th>Coverage</th><th>Accepted<br>accuracy</th><th>USD / 10k<br>complaints</th></tr></thead>
+<tbody id="bench-body"></tbody></table></div>
+<p id="bench-cost" class="note"></p>
+<p class="note">To refresh with an independent test set, run <code>python benchmark.py --csv private/test.csv --confirm-held-out</code> and reload this page. See README for testing the original split.</p>
+</section>
+</main>
 <script>
 const el=id=>document.getElementById(id);
-for(const [name,value] of Object.entries({'Card fee':el('complaint').value,'Home loan':'My mortgage servicer paid my property taxes twice from escrow and increased my monthly payment.','Ambiguous':'I have been trying to resolve this issue for months. Please call me.'})){
-const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>{el('complaint').value=value;el('review').checked=false};el('samples').append(b)}
+const modelNames=['XGBoost','BERT','Qwen','Hybrid'];
+const modelDescriptions=['TF-IDF + boosted trees','Two-layer BERT classifier','Qwen 1.5B zero-shot prompt','Confidence-based cascade'];
+const departments=['Checking or savings account','Credit card','Credit reporting','Debt collection','Money transfer','Mortgage','Student loan','Vehicle loan'];
+departments.forEach((label,i)=>{const opt=new Option(label,String(i));el('expected').append(opt)});
+for(const [name,text,label] of [
+ ['Card fee',el('complaint').value,1],
+ ['Mortgage escrow','My mortgage servicer paid my property taxes twice from escrow and increased my monthly payment.',5],
+ ['Debt collector','A collection agency keeps calling me about a debt that I already settled.',3],
+ ['Ambiguous','I have been trying to resolve this issue for months. Please call me.',null]
+]){
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=name;
+  b.onclick=()=>{el('complaint').value=text;el('expected').value=label===null?'':String(label);el('review').checked=false};el('samples').append(b);
+}
+el('expected').value='1';
+const append=(parent,tag,text,cls='')=>{const x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;parent.append(x);return x};
+const fmt=(n,d=2)=>typeof n==='number'&&Number.isFinite(n)?n.toFixed(d):'—';
+const pct=n=>typeof n==='number'&&Number.isFinite(n)?(100*n).toFixed(1)+'%':'—';
+function cards(results=[]){
+  el('cards').replaceChildren();
+  for(const [i,name] of modelNames.entries()){
+    const r=results.find(x=>x.model===name);
+    const card=document.createElement('div');card.className='model-card'+(name==='Hybrid'?' hybrid':'');el('cards').append(card);
+    append(card,'h3',name);append(card,'div',modelDescriptions[i],'meta');
+    append(card,'div',!r?'Awaiting prediction':r.status==='unavailable'?'Unavailable':r.department||'Human review','result');
+    append(card,'div',r&&r.ms!==null?fmt(r.ms)+' ms':'—','metric');
+    if(r&&r.correct!==null)append(card,'div',r.correct?'Correct label':'Not correct / review',r.correct?'meta good':'meta bad');
+    if(r)append(card,'div',[r.stage,r.reason].filter(Boolean).join(' · '),'meta');
+  }
+}
+cards();
+async function post(path,payload){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!r.ok)throw Error('HTTP '+r.status);return r.json();
+}
+function busy(flag){el('compare').disabled=flag;el('route').disabled=flag}
 document.querySelector('form').onsubmit=async e=>{
-e.preventDefault();el('run').disabled=true;el('decision').textContent='Classifying…';el('details').textContent='';
-try{const r=await fetch('/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:el('complaint').value,review:el('review').checked})});
-if(!r.ok)throw Error();const d=await r.json();el('decision').textContent=d.department||'Human review needed';
-el('details').textContent=[d.stage,d.reason,d.ms+' ms'].filter(Boolean).join(' · ')}
-catch{el('decision').textContent='Unable to classify. Check the local server.'}finally{el('run').disabled=false}};
-</script></html>
+  e.preventDefault();busy(true);cards();el('route-output').hidden=true;
+  el('status').textContent='Comparing all four models. First Qwen initialization may take time…';
+  try{
+    const expected=el('expected').value===''?null:Number(el('expected').value);
+    const data=await post('/compare',{text:el('complaint').value,expected});
+    cards(data.results);
+    el('status').textContent=(data.expected?'Known label: '+data.expected+'. ':'')+(data.qwen_initialization_ms!=null?'Qwen setup: '+fmt(data.qwen_initialization_ms)+' ms (excluded from inference). ':'')+'Comparison complete.';
+  }catch(e){el('status').textContent='Unable to compare. Check the local server and model setup.'}
+  finally{busy(false)}
+};
+el('route').onclick=async()=>{
+  if(!el('complaint').value.trim())return;
+  busy(true);el('status').textContent='Running hybrid cascade…';el('route-output').hidden=false;el('decision').textContent='Classifying…';el('details').textContent='';
+  try{
+    const d=await post('/route',{text:el('complaint').value,review:el('review').checked});
+    el('decision').textContent=d.department||'Human review needed';el('details').textContent=[d.stage,d.reason,fmt(d.ms)+' ms'].filter(Boolean).join(' · ');el('status').textContent='Hybrid routing complete.';
+  }catch(e){el('decision').textContent='Unable to classify.';el('status').textContent='Check the local server.'}
+  finally{busy(false)}
+};
+async function benchmark(){
+  try{
+    const r=await fetch('/benchmark');
+    if(!r.ok)throw Error();
+    const b=await r.json(),historical=b.kind==='historical';
+    el('bench-title').textContent=(historical?'Historical':'New local')+' benchmark · '+b.n+' complaints';
+    el('bench-note').textContent=b.timing_note;
+    el('bench-cost').textContent=b.cost_note+' Rate: USD '+fmt(b.usd_per_hour)+' per machine hour.';
+    for(const row of b.results){
+      const tr=document.createElement('tr');el('bench-body').append(tr);
+      for(const value of [row.model,pct(row.accuracy),fmt(row.macro_f1,3),fmt(row.mean_ms),fmt(row.p95_ms),pct(row.coverage),pct(row.accepted_accuracy),fmt(row.estimated_usd_each*10000,5)])append(tr,'td',value);
+    }
+    if(historical&&b.source){
+      const a=document.createElement('a');a.href=b.source;a.textContent='Historical protocol and results';a.rel='noreferrer';el('bench-note').append(' ',a);
+    }
+  }catch(e){el('bench-note').textContent='Benchmark report unavailable. Run benchmark.py to generate results.'}
+}
+benchmark();
+</script>
+</body></html>
